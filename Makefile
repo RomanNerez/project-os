@@ -1,7 +1,7 @@
 DOCKER_EXEC = docker compose exec app
 DOCKER_TESTING = docker compose -f docker-compose.testing.yml -p project-os-testing
 
-.PHONY: optimize migrate restart-supervisor deploy seed-projects seed-tasks seed-comments seed-media
+.PHONY: skills-link boost-update optimize migrate restart-supervisor deploy seed-projects seed-tasks seed-comments seed-media
 
 local-up:
 	docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
@@ -61,3 +61,10 @@ deploy:
 	$(MAKE) migrate
 	$(MAKE) optimize
 	$(MAKE) restart-supervisor
+
+skills-link:
+	./bin/link-skills.sh
+
+boost-update:
+	$(DOCKER_EXEC) php artisan boost:update
+	./bin/link-skills.sh

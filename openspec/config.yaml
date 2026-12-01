@@ -1,32 +1,24 @@
 schema: spec-driven
 
-# Project context (optional)
-# This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+# Project context — shown to AI when creating artifacts.
+context: |
+  Мова: усі артефакти OpenSpec (proposal, design, specs, tasks) пишуться українською мовою.
+  Англійською залишаються лише службові елементи формату, які розбирає валідатор OpenSpec:
+  заголовки секцій (`## Why`, `## What Changes`, `## ADDED Requirements`, `## MODIFIED Requirements`,
+  `## REMOVED Requirements`, `## RENAMED Requirements`, `### Requirement:`, `#### Scenario:`),
+  ключові слова вимог (SHALL, MUST) та сценаріїв (GIVEN, WHEN, THEN, AND), а також код,
+  імена класів, файлів, маршрутів, полів і команд.
+  Стек і правила проєкту описані в AGENTS.md.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
-
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+# Per-artifact rules
+rules:
+  proposal:
+    - Пиши текст українською; заголовки секцій формату залишай англійською
+  design:
+    - Пиши текст українською; назви класів, файлів і код не перекладай
+  specs:
+    - Назву вимоги після `### Requirement:` і сценарію після `#### Scenario:` пиши українською
+    - Опис вимоги українською, але з ключовим словом SHALL або MUST англійською (напр. "Система SHALL показувати ...")
+    - Кроки сценаріїв у форматі `- **WHEN** ...` / `- **THEN** ...` — ключові слова англійською, решта українською
+  tasks:
+    - Формулюй задачі українською, зберігаючи формат чекбоксів `- [ ] 1.1 ...`
