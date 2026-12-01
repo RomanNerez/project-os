@@ -30,6 +30,7 @@ final class UserTest extends UnitTestCase
             'gender',
             'birth',
             'releases_seen_at',
+            'pending_email',
         ];
 
         $this->assertSame($fillable, $user->getFillable());

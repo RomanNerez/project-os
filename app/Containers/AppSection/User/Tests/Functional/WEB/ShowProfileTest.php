@@ -30,6 +30,22 @@ final class ShowProfileTest extends WebTestCase
                 ->where('user.data.name', 'Taras Shevchenko')
                 ->where('user.data.avatar_url', null)
                 ->where('auth.user.name', 'Taras Shevchenko')
-                ->where('auth.user.permissions.manage_users', false));
+                ->where('auth.user.permissions.manage_users', false)
+                ->where('pending_email', null));
+    }
+
+    /**
+     * @return void
+     */
+    public function testRendersPendingEmail(): void
+    {
+        $user = User::factory()->createOne(['pending_email' => 'real@example.com']);
+
+        $this->actingAs($user, 'web')
+            ->get('/profile')
+            ->assertOk()
+            ->assertInertia(static fn (AssertableInertia $page) => $page
+                ->component('profile')
+                ->where('pending_email', 'real@example.com'));
     }
 }

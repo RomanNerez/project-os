@@ -10,10 +10,17 @@ use Inertia\Response;
 
 final class ShowProfileController extends WebController
 {
+    /**
+     * @param ShowProfileRequest $request
+     * @return Response
+     */
     public function __invoke(ShowProfileRequest $request): Response
     {
+        $user = $request->user('web');
+
         return Inertia::render('profile', [
-            'user' => fractal($request->user('web'), new UserTransformer())->toArray(),
+            'user' => fractal($user, new UserTransformer())->toArray(),
+            'pending_email' => $user->pending_email,
         ]);
     }
 }

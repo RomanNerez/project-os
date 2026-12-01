@@ -16,6 +16,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * @property CarbonImmutable|null $releases_seen_at
+ * @property string|null $pending_email
  */
 final class User extends ParentUserModel implements HasMedia
 {
@@ -31,6 +32,7 @@ final class User extends ParentUserModel implements HasMedia
         'gender',
         'birth',
         'releases_seen_at',
+        'pending_email',
     ];
 
     protected $hidden = [
@@ -110,6 +112,16 @@ final class User extends ParentUserModel implements HasMedia
     }
 
     protected function email(): Attribute
+    {
+        return new Attribute(
+            get: static fn (string|null $value): string|null => is_null($value) ? null : strtolower($value),
+        );
+    }
+
+    /**
+     * @return Attribute<string|null, never>
+     */
+    protected function pendingEmail(): Attribute
     {
         return new Attribute(
             get: static fn (string|null $value): string|null => is_null($value) ? null : strtolower($value),

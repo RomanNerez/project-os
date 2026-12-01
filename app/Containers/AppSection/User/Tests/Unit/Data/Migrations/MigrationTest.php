@@ -23,6 +23,7 @@ final class MigrationTest extends UnitTestCase
             'created_at' => 'timestamp',
             'updated_at' => 'timestamp',
             'releases_seen_at' => 'timestamp',
+            'pending_email' => 'varchar',
         ];
 
         $this->assertDatabaseTable('users', $columns);
