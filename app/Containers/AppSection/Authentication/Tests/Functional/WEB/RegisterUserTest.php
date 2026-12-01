@@ -7,6 +7,7 @@ use App\Containers\AppSection\Authentication\UI\WEB\Controllers\RegisterUserCont
 use App\Containers\AppSection\Authentication\UI\WEB\Controllers\ShowRegisterUserFormController;
 use App\Containers\AppSection\Invitation\Models\Invitation;
 use App\Containers\AppSection\Invitation\Tasks\CreateInvitationTask;
+use App\Containers\AppSection\Release\Models\Release;
 use App\Containers\AppSection\User\Models\User;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
@@ -58,6 +59,20 @@ final class RegisterUserTest extends WebTestCase
         self::assertSame(0, User::where('email', 'hacker@example.com')->count());
         self::assertNotNull(Invitation::sole()->accepted_at);
         $this->assertAuthenticatedAs($user, 'web');
+    }
+
+    /**
+     * @return void
+     */
+    public function testRegisteredUserDoesNotSeeEarlierReleases(): void
+    {
+        Release::factory()->published(now()->subDay())->createOne();
+        $token = $this->createInvitation('taras@example.com');
+
+        $this->register($token)->assertSessionHasNoErrors();
+
+        $this->get(route('projects.index'))
+            ->assertInertia(static fn (AssertableInertia $page) => $page->where('auth.user.has_unseen_releases', false));
     }
 
     public function testTokenCannotBeReused(): void

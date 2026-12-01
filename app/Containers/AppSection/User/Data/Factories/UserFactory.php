@@ -34,6 +34,7 @@ final class UserFactory extends ParentFactory
             'remember_token' => Str::random(10),
             'gender' => fake()->randomElement(['male', 'female', 'unspecified']),
             'birth' => fake()->date(),
+            'releases_seen_at' => null,
         ];
     }
 

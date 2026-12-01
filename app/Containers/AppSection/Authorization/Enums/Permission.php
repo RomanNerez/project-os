@@ -13,12 +13,14 @@ enum Permission: string
 
     case PROJECTS_CREATE = 'projects.create';
     case TEAM_VIEW = 'team.view';
+    case RELEASES_MANAGE = 'releases.manage';
 
     public function label(): string
     {
         return match ($this) {
             self::PROJECTS_CREATE => 'Створення проєктів',
             self::TEAM_VIEW => 'Перегляд команди',
+            self::RELEASES_MANAGE => 'Керування оновленнями',
         };
     }
 

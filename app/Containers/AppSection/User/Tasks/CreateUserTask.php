@@ -24,6 +24,6 @@ final class CreateUserTask extends ParentTask
             ],
         ))->validate();
 
-        return $this->repository->create($data);
+        return $this->repository->create(['releases_seen_at' => now(), ...$data]);
     }
 }

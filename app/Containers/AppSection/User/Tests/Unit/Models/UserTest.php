@@ -29,6 +29,7 @@ final class UserTest extends UnitTestCase
             'password',
             'gender',
             'birth',
+            'releases_seen_at',
         ];
 
         $this->assertSame($fillable, $user->getFillable());
@@ -43,6 +44,7 @@ final class UserTest extends UnitTestCase
             'password' => 'hashed',
             'gender' => Gender::class,
             'birth' => 'immutable_date',
+            'releases_seen_at' => 'immutable_datetime',
         ];
 
         $this->assertSame($casts, $user->getCasts());

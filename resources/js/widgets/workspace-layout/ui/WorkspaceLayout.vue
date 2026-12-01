@@ -4,7 +4,8 @@ import { router, usePage } from '@inertiajs/vue3';
 import { UserMenu } from '@/entities/user';
 import { NotificationsBell } from '@/features/notifications-panel';
 import { AppHeader, AppLogo, PageHeader } from '@/shared/ui';
-import { WORKSPACE_TABS, type WorkspaceTabKey } from '../model/tabs';
+import { WORKSPACE_TABS, type WorkspacePermissions, type WorkspaceTabKey } from '../model/tabs';
+import ReleaseNotesDialog from './ReleaseNotesDialog.vue';
 
 withDefaults(defineProps<{
     active?: WorkspaceTabKey | '';
@@ -17,9 +18,19 @@ withDefaults(defineProps<{
 
 const page = usePage();
 
-const tabs = computed(() => WORKSPACE_TABS.filter((tab) => {
-    return !tab.permission || !!page.props.auth.user?.permissions?.[tab.permission];
-}).map((tab) => ({ ...tab, href: tab.href })));
+const tabs = computed(() => {
+    const permissions: Partial<WorkspacePermissions> = page.props.auth.user?.permissions ?? {};
+
+    return WORKSPACE_TABS.filter((tab) => {
+        if (!tab.permission) return true;
+
+        return (Array.isArray(tab.permission) ? tab.permission : [tab.permission])
+            .some((permission) => !!permissions[permission]);
+    }).map((tab) => ({
+        ...tab,
+        href: typeof tab.href === 'function' ? tab.href(permissions) : tab.href,
+    }));
+});
 </script>
 
 <template>
@@ -71,5 +82,7 @@ const tabs = computed(() => WORKSPACE_TABS.filter((tab) => {
                 <slot></slot>
             </div>
         </div>
+
+        <ReleaseNotesDialog />
     </div>
 </template>

@@ -1,12 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
-import StarterKit from '@tiptap/starter-kit'
-import Placeholder from '@tiptap/extension-placeholder'
-import TextAlign from '@tiptap/extension-text-align'
 import type { MessageProps } from 'primevue/message'
-
-type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
+import { createEditorExtensions, DEFAULT_HEADING_LEVELS, type HeadingLevel } from './editorExtensions'
 
 interface ToolbarItem {
   icon: string
@@ -38,7 +34,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   modelValue: '',
   placeholder: '',
-  headingLevels: () => [1, 2, 3, 4],
+  headingLevels: () => DEFAULT_HEADING_LEVELS,
   minHeight: '180px',
   messageSeverity: 'error',
   messageVariant: 'simple',
@@ -59,28 +55,10 @@ const editor = useEditor({
   content: props.modelValue,
   editable: !props.disabled && !props.readonly,
 
-  extensions: [
-    StarterKit.configure({
-      heading: { levels: props.headingLevels },
-      codeBlock: false,
-      link: {
-        openOnClick: false,
-        autolink: true,
-        defaultProtocol: 'https',
-        HTMLAttributes: {
-          class: 'text-primary underline cursor-pointer',
-          rel: 'noopener noreferrer nofollow',
-          target: '_blank'
-        }
-      }
-    }),
-    Placeholder.configure({
-      placeholder: () => props.placeholder
-    }),
-    TextAlign.configure({
-      types: ['heading', 'paragraph']
-    })
-  ],
+  extensions: createEditorExtensions({
+    headingLevels: props.headingLevels,
+    placeholder: () => props.placeholder
+  }),
 
   editorProps: {
     attributes: {

@@ -17,9 +17,13 @@ export interface User {
         create_projects: boolean;
         /** Manages workspace roles in the settings section. */
         manage_roles: boolean;
+        /** Manages releases in the settings section (super admin or the `releases.manage` permission). */
+        manage_releases: boolean;
     };
     /** Only on the shared `auth.user` (HandleInertiaRequests). */
     unread_notifications_count?: number;
+    /** Only on the shared `auth.user`: published releases the user has not seen yet. */
+    has_unseen_releases?: boolean;
 }
 
 /** The current user as the profile page receives it (UserTransformer). */

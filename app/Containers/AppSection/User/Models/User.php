@@ -7,12 +7,16 @@ use App\Containers\AppSection\Authorization\Enums\Role as RoleEnum;
 use App\Containers\AppSection\User\Data\Collections\UserCollection;
 use App\Containers\AppSection\User\Enums\Gender;
 use App\Ship\Parents\Models\UserModel as ParentUserModel;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
+/**
+ * @property CarbonImmutable|null $releases_seen_at
+ */
 final class User extends ParentUserModel implements HasMedia
 {
     use InteractsWithMedia;
@@ -26,6 +30,7 @@ final class User extends ParentUserModel implements HasMedia
         'password',
         'gender',
         'birth',
+        'releases_seen_at',
     ];
 
     protected $hidden = [
@@ -38,6 +43,7 @@ final class User extends ParentUserModel implements HasMedia
         'password' => 'hashed',
         'gender' => Gender::class,
         'birth' => 'immutable_date',
+        'releases_seen_at' => 'immutable_datetime',
     ];
 
     public function newCollection(array $models = []): UserCollection
