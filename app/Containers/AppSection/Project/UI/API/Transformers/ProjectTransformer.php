@@ -43,6 +43,7 @@ final class ProjectTransformer extends ParentTransformer
                 'create_task' => $user?->can('createTask', $item) ?? false,
                 'update_task' => $user?->can('updateTask', $item) ?? false,
                 'delete_task' => $user?->can('deleteTask', $item) ?? false,
+                'manage_finances' => $user?->can('manageFinances', $item) ?? false,
             ],
         ];
     }

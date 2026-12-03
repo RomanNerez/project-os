@@ -21,17 +21,12 @@ final class FinanceRepository extends ParentRepository
     ];
 
     /**
-     * Records the user created or that belong to a project they participate in.
-     *
      * @param int $userId
      * @return self
      */
     public function scopeVisibleForUser(int $userId): self
     {
-        $this->scopeQuery(fn ($query) => $query->where(function ($q) use ($userId) {
-            $q->where('user_id', $userId)
-                ->orWhereHas('project', fn ($projectQuery) => $projectQuery->visibleTo($userId));
-        }));
+        $this->scopeQuery(fn ($query) => $query->whereHas('project', fn ($projectQuery) => $projectQuery->where('user_id', $userId)));
 
         return $this;
     }

@@ -46,4 +46,14 @@ final class ProjectPolicy extends BasePolicy
     {
         return $this->isOwnerOrAdmin($user, $project);
     }
+
+    /**
+     * @param User $user
+     * @param Project $project
+     * @return bool
+     */
+    public function manageFinances(User $user, Project $project): bool
+    {
+        return $project->isOwnedBy($user);
+    }
 }

@@ -128,12 +128,22 @@ final class UpdateFinanceTest extends WebTestCase
         self::assertSame(0, $finance->tasks()->count());
     }
 
-    public function testProjectMemberWhoIsNotTheAuthorCannotUpdate(): void
+    public function testOwnerUpdatesRecordCreatedByMember(): void
     {
-        $author = User::factory()->createOne();
-        $project = $this->createProject($author);
+        $member = User::factory()->createOne();
+        $this->project->members()->attach($member->id, ['role' => ProjectRole::ADMIN->value]);
+        $finance = $this->createFinance($member, $this->project);
+
+        $this->update($finance, ['title' => 'Виправлено власником'])->assertRedirect()->assertSessionHasNoErrors();
+
+        self::assertSame('Виправлено власником', $finance->refresh()->title);
+    }
+
+    public function testAuthorWhoIsNotTheOwnerCannotUpdate(): void
+    {
+        $project = $this->createProject(User::factory()->createOne());
         $project->members()->attach($this->user->id, ['role' => ProjectRole::ADMIN->value]);
-        $finance = $this->createFinance($author, $project);
+        $finance = $this->createFinance($this->user, $project);
 
         $this->update($finance, ['title' => 'Зламано'])->assertForbidden();
 

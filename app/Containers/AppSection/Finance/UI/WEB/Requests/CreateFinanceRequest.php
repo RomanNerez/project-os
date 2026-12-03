@@ -17,7 +17,7 @@ class CreateFinanceRequest extends ParentRequest
 
     public function authorize(): bool
     {
-        return $this->user()->can('view', $this->route('project'));
+        return $this->user()->can('manageFinances', $this->route('project'));
     }
 
     public function rules(): array

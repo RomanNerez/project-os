@@ -55,6 +55,25 @@ final class ShowProjectTest extends WebTestCase
         $this->showProject($project->id)->assertOk();
     }
 
+    public function testOwnerCanManageFinances(): void
+    {
+        $project = $this->createProject($this->user);
+
+        $this->showProject($project->id)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('project.data.permissions.manage_finances', true));
+    }
+
+    public function testAdminMemberCannotManageFinances(): void
+    {
+        $project = $this->createProject(User::factory()->createOne());
+        $project->members()->attach($this->user->id, ['role' => ProjectRole::ADMIN->value]);
+
+        $this->showProject($project->id)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('project.data.permissions.manage_finances', false));
+    }
+
     public function testTasksIncludeFinishedTimeEntries(): void
     {
         $project = $this->createProject($this->user);

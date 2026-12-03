@@ -11,6 +11,7 @@ use App\Containers\AppSection\Project\Models\Project;
 use App\Containers\AppSection\Task\Models\Task;
 use App\Containers\AppSection\User\Models\User;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversClass(ListFinancesController::class)]
 final class ListFinancesTest extends WebTestCase
@@ -21,8 +22,8 @@ final class ListFinancesTest extends WebTestCase
         $stranger = User::factory()->createOne();
         $this->actingAs($user, 'web');
 
-        $sharedProject = $this->createProject($stranger, 'Спільний');
-        $sharedProject->members()->attach($user->id, ['role' => ProjectRole::CLIENT->value]);
+        $sharedProject = $this->createProject($user, 'Спільний');
+        $sharedProject->members()->attach($stranger->id, ['role' => ProjectRole::ADMIN->value]);
 
         $paidTask = $this->createTask($sharedProject)->id;
         $this->createFinance($stranger, $sharedProject, 'Видимий', [
@@ -30,8 +31,7 @@ final class ListFinancesTest extends WebTestCase
             [$paidTask, $user->id, 1800, null],
             [$this->createTask($sharedProject)->id, $stranger->id, 0, null],
         ]);
-        $otherProject = $this->createProject($stranger, 'Інший');
-        $otherProject->members()->attach($user->id, ['role' => ProjectRole::CLIENT->value]);
+        $otherProject = $this->createProject($user, 'Інший');
         $this->createFinance($stranger, $otherProject, 'Іншого проєкту');
 
         $this->get(action(ListFinancesController::class, ['project' => $sharedProject->id]))
@@ -42,7 +42,7 @@ final class ListFinancesTest extends WebTestCase
                     ->where('finances.data.0.title', 'Видимий')
                     ->where('finances.data.0.amount_uah', '4150.00')
                     ->where('finances.data.0.project.data.title', 'Спільний')
-                    ->where('finances.data.0.permissions.update', false)
+                    ->where('finances.data.0.permissions.update', true)
                     ->has('finances.data.0.tasks.data', 2)
                     ->where('finances.data.0.tasks.data.0.id', $paidTask)
                     ->where('finances.data.0.tasks.data.0.payments', fn ($payments): bool => collect($payments)->sortBy('user_id')->values()->all() === collect([
@@ -58,6 +58,29 @@ final class ListFinancesTest extends WebTestCase
     {
         $this->actingAs(User::factory()->createOne(), 'web');
         $project = $this->createProject(User::factory()->createOne(), 'Чужий');
+
+        $this->get(action(ListFinancesController::class, ['project' => $project->id]))->assertForbidden();
+    }
+
+    /**
+     * @return array<string, array{ProjectRole}>
+     */
+    public static function nonOwnerRoles(): array
+    {
+        return [
+            'admin' => [ProjectRole::ADMIN],
+            'client' => [ProjectRole::CLIENT],
+        ];
+    }
+
+    #[DataProvider('nonOwnerRoles')]
+    public function testMemberCannotOpenFinances(ProjectRole $role): void
+    {
+        $user = User::factory()->createOne();
+        $this->actingAs($user, 'web');
+        $project = $this->createProject(User::factory()->createOne(), 'Спільний');
+        $project->members()->attach($user->id, ['role' => $role->value]);
+        $this->createFinance($user, $project, 'Свій');
 
         $this->get(action(ListFinancesController::class, ['project' => $project->id]))->assertForbidden();
     }

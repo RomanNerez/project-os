@@ -20,6 +20,7 @@ export interface ProjectPermissions {
     create_task: boolean;
     update_task: boolean;
     delete_task: boolean;
+    manage_finances: boolean;
 }
 
 export interface Project {

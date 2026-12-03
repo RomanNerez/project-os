@@ -14,6 +14,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversClass(CreateFinanceController::class)]
 final class CreateFinanceTest extends WebTestCase
@@ -55,8 +56,9 @@ final class CreateFinanceTest extends WebTestCase
 
     public function testCreatesUsdRecordInSharedProject(): void
     {
-        $project = $this->createProject(User::factory()->createOne());
-        $project->members()->attach($this->user->id, ['role' => ProjectRole::EXECUTOR->value]);
+        $project = $this->createProject($this->user);
+        $executor = User::factory()->createOne();
+        $project->members()->attach($executor->id, ['role' => ProjectRole::EXECUTOR->value]);
         $tasks = [$this->createTask($project)->id, $this->createTask($project)->id];
 
         $this->store($project, [
@@ -64,7 +66,7 @@ final class CreateFinanceTest extends WebTestCase
             'amount' => '100.50',
             'exchange_rate' => '41.2345',
             'task_ids' => $tasks,
-            'task_payments' => array_map(fn (int $id): array => ['task_id' => $id, 'user_id' => $this->user->id], $tasks),
+            'task_payments' => array_map(fn (int $id): array => ['task_id' => $id, 'user_id' => $executor->id], $tasks),
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         $finance = Finance::sole();
@@ -97,6 +99,28 @@ final class CreateFinanceTest extends WebTestCase
         $foreign = $this->createProject(User::factory()->createOne());
 
         $this->store($foreign)->assertForbidden();
+
+        self::assertSame(0, Finance::count());
+    }
+
+    /**
+     * @return array<string, array{ProjectRole}>
+     */
+    public static function nonOwnerRoles(): array
+    {
+        return [
+            'admin' => [ProjectRole::ADMIN],
+            'client' => [ProjectRole::CLIENT],
+        ];
+    }
+
+    #[DataProvider('nonOwnerRoles')]
+    public function testRejectsProjectMemberWhoIsNotTheOwner(ProjectRole $role): void
+    {
+        $project = $this->createProject(User::factory()->createOne());
+        $project->members()->attach($this->user->id, ['role' => $role->value]);
+
+        $this->store($project)->assertForbidden();
 
         self::assertSame(0, Finance::count());
     }

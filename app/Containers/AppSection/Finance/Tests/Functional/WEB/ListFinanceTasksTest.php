@@ -15,6 +15,7 @@ use App\Containers\AppSection\User\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversClass(ListFinanceTasksController::class)]
 final class ListFinanceTasksTest extends WebTestCase
@@ -144,6 +145,26 @@ final class ListFinanceTasksTest extends WebTestCase
     public function testForbiddenForForeignProject(): void
     {
         $this->list([], $this->createProject(User::factory()->createOne()))->assertForbidden();
+    }
+
+    /**
+     * @return array<string, array{ProjectRole}>
+     */
+    public static function nonOwnerRoles(): array
+    {
+        return [
+            'admin' => [ProjectRole::ADMIN],
+            'client' => [ProjectRole::CLIENT],
+        ];
+    }
+
+    #[DataProvider('nonOwnerRoles')]
+    public function testForbiddenForProjectMemberWhoIsNotTheOwner(ProjectRole $role): void
+    {
+        $project = $this->createProject(User::factory()->createOne());
+        $project->members()->attach($this->user->id, ['role' => $role->value]);
+
+        $this->list([], $project)->assertForbidden();
     }
 
     /**

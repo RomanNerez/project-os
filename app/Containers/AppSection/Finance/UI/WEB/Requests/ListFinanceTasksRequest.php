@@ -13,7 +13,7 @@ final class ListFinanceTasksRequest extends ParentRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('view', $this->route('project'));
+        return $this->user()->can('manageFinances', $this->route('project'));
     }
 
     /**

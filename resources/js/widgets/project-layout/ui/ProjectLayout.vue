@@ -28,7 +28,8 @@ defineProps<{
 const page = usePage();
 
 // Every page under this layout belongs to a project and passes it as the `project` prop.
-const projectId = computed(() => (page.props.project as { data?: Project } | undefined)?.data?.id ?? null);
+const project = computed(() => (page.props.project as { data?: Project } | undefined)?.data ?? null);
+const projectId = computed(() => project.value?.id ?? null);
 
 const isMobile = ref(false);
 const open = ref(true);
@@ -81,7 +82,7 @@ const navGroups = computed<NavGroup[]>(() => {
                 item(ObjectsColumn, 'Дошка', projectRoutes.show(id)),
                 item(ListCheck, 'Задачі', taskRoutes.projectIndex(id)),
                 item(Stopwatch, 'Трекер часу', timeEntryRoutes.index(id)),
-                item(Wallet, 'Фінанси', financeRoutes.index(id)),
+                ...(project.value?.permissions.manage_finances ? [item(Wallet, 'Фінанси', financeRoutes.index(id))] : []),
                 item(Users, 'Учасники', projectRoutes.members(id)),
             ]
         },
