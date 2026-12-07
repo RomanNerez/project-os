@@ -31,6 +31,16 @@ final class TaskPolicy extends ParentPolicy
     }
 
     /**
+     * @param User $user
+     * @param Task $task
+     * @return bool
+     */
+    public function viewFiles(User $user, Task $task): bool
+    {
+        return $task->project->hasParticipant($user);
+    }
+
+    /**
      * Task creator or anyone who can edit the task (viewers can't).
      *
      * @param User $user

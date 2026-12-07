@@ -96,11 +96,72 @@ final class UploadProjectTaskFilesTest extends WebTestCase
         self::assertCount(0, $task->getMedia());
     }
 
-    private function upload(Task $task, ?Project $project = null): TestResponse
+    /**
+     * @return void
+     */
+    public function testUploadsFileUpTo50Megabytes(): void
+    {
+        $task = $this->createTask($this->createProject($this->user));
+
+        $this->upload($task, file: UploadedFile::fake()->create('a.pdf', 30 * 1024, 'application/pdf'))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        self::assertCount(1, $task->getMedia());
+    }
+
+    /**
+     * @return array<string, array{UploadedFile}>
+     */
+    public static function anyTypeFiles(): array
+    {
+        return [
+            'video' => [UploadedFile::fake()->create('clip.mp4', 10, 'video/mp4')],
+            'archive' => [UploadedFile::fake()->create('backup.zip', 10, 'application/zip')],
+            'executable' => [UploadedFile::fake()->create('setup.exe', 10, 'application/x-msdownload')],
+        ];
+    }
+
+    /**
+     * @param UploadedFile $file
+     * @return void
+     */
+    #[DataProvider('anyTypeFiles')]
+    public function testUploadsFileOfAnyType(UploadedFile $file): void
+    {
+        $task = $this->createTask($this->createProject($this->user));
+
+        $this->upload($task, file: $file)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        self::assertCount(1, $task->getMedia());
+    }
+
+    /**
+     * @return void
+     */
+    public function testRejectsFileLargerThan50Megabytes(): void
+    {
+        $task = $this->createTask($this->createProject($this->user));
+
+        $this->upload($task, file: UploadedFile::fake()->create('big.pdf', 51 * 1024, 'application/pdf'))
+            ->assertSessionHasErrors('files.0');
+
+        $this->assertDatabaseCount('media', 0);
+    }
+
+    /**
+     * @param Task $task
+     * @param Project|null $project
+     * @param UploadedFile|null $file
+     * @return TestResponse
+     */
+    private function upload(Task $task, Project|null $project = null, UploadedFile|null $file = null): TestResponse
     {
         return $this->post(
             action(UploadProjectTaskFilesController::class, ['project' => $project->id ?? $task->project_id, 'task' => $task->id]),
-            ['files' => [UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')]],
+            ['files' => [$file ?? UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')]],
         );
     }
 

@@ -36,6 +36,7 @@ export interface TaskAssignee {
 export interface TaskPermissions {
     comment: boolean;
     upload_files: boolean;
+    view_files: boolean;
     delete_files: boolean;
 }
 

@@ -5,6 +5,7 @@
   import { updateTaskFiles, type TaskID } from '@/entities/task';
   import { MediaPreview } from '@/entities/media';
   import { type FileItem } from '../model/types';
+  import { TASK_FILE_HINT, TASK_FILE_MAX_SIZE } from '../model/constants';
   import { EmptyList } from '@/shared/ui';
   import type { FileUploadSelectEvent, FileUploadUploaderEvent } from 'primevue/fileupload';
 
@@ -64,6 +65,8 @@
         content: { class: '!p-0' }
       }"
       customUpload
+      :max-file-size="TASK_FILE_MAX_SIZE"
+      invalid-file-size-message="{0}: файл завеликий, максимальний розмір — {1}."
       @select="onSelect"
       @uploader="onUpload"
     >
@@ -77,17 +80,23 @@
             <Upload />
             Завантажити додані файли ({{ pendingFilesCount }})
           </Button>
+          <span class="text-xs text-muted-color">{{ TASK_FILE_HINT }}</span>
         </div>
       </template>
   
-      <template #content>
+      <template #content="{ messages }">
+        <div v-if="messages?.length" class="flex flex-col gap-1">
+          <Message v-for="msg of messages" :key="msg" severity="error" size="small">{{ msg }}</Message>
+        </div>
         <div v-if="allMedia.length > 0">
           <div class="grid grid-flow-col auto-cols-[120px] gap-2 overflow-x-auto w-full">
             <MediaPreview
               v-for="(item, i) of allMedia" 
               :key="item.id"
               :file-name="item.name"
-              :url="item.url"
+              :preview-url="item.url"
+              :origin-url="item.url"
+              :mime-type="item.mimeType"
               :size="item.size"
               :is-uploaded="false"
               @on-remove="removeItem(item)"

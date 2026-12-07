@@ -14,6 +14,18 @@ final class MediaPolicy extends ParentPolicy
      * @param Media $media
      * @return bool
      */
+    public function download(User $user, Media $media): bool
+    {
+        $owner = $media->model;
+
+        return $owner instanceof Task && $user->can('viewFiles', $owner);
+    }
+
+    /**
+     * @param User $user
+     * @param Media $media
+     * @return bool
+     */
     public function delete(User $user, Media $media): bool
     {
         $owner = $media->model;

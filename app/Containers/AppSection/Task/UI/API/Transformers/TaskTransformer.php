@@ -51,6 +51,7 @@ final class TaskTransformer extends ParentTransformer
             'permissions' => [
                 'comment' => $user?->can('comment', $item) ?? false,
                 'upload_files' => $user?->can('uploadFiles', $item) ?? false,
+                'view_files' => $user?->can('viewFiles', $item) ?? false,
                 'delete_files' => $user?->can('deleteFiles', $item) ?? false,
             ],
         ];

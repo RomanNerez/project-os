@@ -37,6 +37,9 @@ const totalTracked = computed(() => formatDurationHuman(
     props.timeEntries.reduce((sum, entry) => sum + (entry.duration ?? 0), 0),
 ));
 
+const mediaDownloadUrl = (task: Task, media: Media) =>
+    route('projects.tasks.media.download', { project: task.project_id, task: task.id, media: media.id });
+
 const visible = defineModel<boolean>('visible', { required: true });
 
 defineEmits(['onClose']);
@@ -76,7 +79,10 @@ defineEmits(['onClose']);
                             v-for="(m, i) of media" 
                             :key="m.id"
                             :file-name="m.file_name"
-                            :url="m.preview_url"
+                            :preview-url="m.preview_url"
+                            :origin-url="m.origin_url"
+                            :mime-type="m.mime_type"
+                            :download-url="task.permissions.view_files ? mediaDownloadUrl(task, m) : undefined"
                             :size="m.size"
                             :removable="task.permissions.delete_files"
                             @on-remove="selectedMedia = m"
