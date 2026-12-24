@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { formatTimeHM } from '@/shared/lib';
 
-defineProps<{
+const props = defineProps<{
     disabled?: boolean;
     invalid?: boolean;
+    /** Bordered fields, for a form rather than a row. */
+    outlined?: boolean;
 }>();
 
 const date = defineModel<Date>('date', { required: true });
@@ -17,8 +19,10 @@ const emit = defineEmits<{
 
 const dayPicker = ref<{ toggle: (event: Event) => void; hide: () => void } | null>(null);
 
-/** `HH:mm` as a Date on an arbitrary day: the time picker only reads the time. */
-function toTime(value: string): Date {
+/** `HH:mm` as a Date on an arbitrary day: the time picker only reads the time. An empty time is no value. */
+function toTime(value: string): Date | null {
+    if (!value) return null;
+
     const [hours, minutes] = value.split(':').map(Number);
     const time = new Date();
 
@@ -43,11 +47,13 @@ function pickDay(value: unknown): void {
     emit('save');
 }
 
-const timeInputClass = '!w-[4.5rem] !border-transparent !bg-transparent !px-2 !py-0.5 text-center !text-sm tabular-nums !shadow-none hover:!border-[var(--p-inputtext-border-color)] focus:!border-[var(--p-inputtext-focus-border-color)]';
+const timeInputClass = computed(() => props.outlined
+    ? '!w-[4.5rem] !px-2 text-center tabular-nums'
+    : '!w-[4.5rem] !border-transparent !bg-transparent !px-2 !py-0.5 text-center !text-sm tabular-nums !shadow-none hover:!border-[var(--p-inputtext-border-color)] focus:!border-[var(--p-inputtext-focus-border-color)]');
 </script>
 
 <template>
-    <div class="flex items-center gap-0.5 text-sm text-gray-500 dark:text-gray-400">
+    <div class="flex items-center gap-0.5 text-sm text-gray-500 dark:text-gray-400" :class="{ 'gap-1': outlined }">
         <DatePicker
             :model-value="toTime(start)"
             time-only

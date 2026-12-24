@@ -3,9 +3,10 @@ import { computed, ref, toRef, watch } from 'vue';
 import { formatDuration } from '@/shared/lib';
 import type { TimeEntry } from '@/entities/time-entry';
 import { TaskSelect, type TaskOption } from '@/entities/task';
-import { TIME_TRACKER_MODE, TIME_TRACKER_MODE_OPTIONS } from '../model/types';
+import { TIME_TRACKER_INPUT, TIME_TRACKER_MODE, TIME_TRACKER_MODE_OPTIONS } from '../model/types';
 import { useElapsedSeconds } from '../model/useElapsedSeconds';
 import { useTimeTracker } from '../model/useTimeTracker';
+import TimeEntryTimeRange from './TimeEntryTimeRange.vue';
 
 const props = defineProps<{
     running: TimeEntry | null;
@@ -13,9 +14,33 @@ const props = defineProps<{
     projectId: number;
 }>();
 
-const { form, mode, start, stop } = useTimeTracker();
+const { form, mode, inputMode, rangeErrors, start, add, stop } = useTimeTracker();
 
 const isRunning = computed(() => props.running !== null);
+
+const isManual = computed(() => inputMode.value === TIME_TRACKER_INPUT.MANUAL);
+
+// A running timer owns the form: no manual entry until it is stopped.
+watch(isRunning, (running) => {
+    if (running) {
+        inputMode.value = TIME_TRACKER_INPUT.TIMER;
+    }
+}, { immediate: true });
+
+const INPUT_MODE_BUTTONS = [
+    { value: TIME_TRACKER_INPUT.TIMER, icon: 'pi pi-clock', label: 'Таймер' },
+    { value: TIME_TRACKER_INPUT.MANUAL, icon: 'pi pi-pencil', label: 'Додати вручну' },
+];
+
+const submitButton = computed(() => {
+    if (isManual.value) {
+        return { label: 'Додати', icon: 'pi pi-plus', severity: 'primary' };
+    }
+
+    return isRunning.value
+        ? { label: 'Стоп', icon: 'pi pi-stop-circle', severity: 'danger' }
+        : { label: 'Старт', icon: 'pi pi-play-circle', severity: 'primary' };
+});
 
 const displayedMode = computed(() => {
     if (props.running === null) {
@@ -39,7 +64,7 @@ watch(() => form.task_id, (id) => {
     }
 });
 
-watch(mode, () => form.clearErrors());
+watch([mode, inputMode], () => form.clearErrors());
 
 const elapsed = useElapsedSeconds(
     computed(() => props.running?.started_at ?? null),
@@ -47,7 +72,13 @@ const elapsed = useElapsedSeconds(
 );
 
 function submit(): void {
-    isRunning.value ? stop(props.projectId) : start(props.projectId);
+    if (isManual.value) {
+        add(props.projectId);
+    } else if (isRunning.value) {
+        stop(props.projectId);
+    } else {
+        start(props.projectId);
+    }
 }
 </script>
 
@@ -97,22 +128,55 @@ function submit(): void {
                 </template>
             </div>
 
-            <div class="flex items-center justify-between gap-3 lg:justify-end">
+            <div class="flex items-start justify-between gap-3 lg:justify-end">
+                <div v-if="isManual" class="flex flex-col">
+                    <TimeEntryTimeRange
+                        v-model:date="form.date"
+                        v-model:start="form.start"
+                        v-model:stop="form.stop"
+                        :disabled="form.processing"
+                        :invalid="Boolean(rangeErrors.started_at || rangeErrors.stopped_at)"
+                        outlined
+                    />
+                    <small v-if="rangeErrors.started_at" class="text-red-500">{{ rangeErrors.started_at }}</small>
+                    <small v-if="rangeErrors.stopped_at" class="text-red-500">{{ rangeErrors.stopped_at }}</small>
+                </div>
                 <span
-                    class="font-mono text-xl tabular-nums"
+                    v-else
+                    class="self-center font-mono text-xl tabular-nums"
                     :class="isRunning ? 'text-primary' : 'text-muted-color'"
                 >
                     {{ formatDuration(elapsed) }}
                 </span>
 
-                <Button
-                    type="submit"
-                    :label="isRunning ? 'Стоп' : 'Старт'"
-                    :icon="isRunning ? 'pi pi-stop-circle' : 'pi pi-play-circle'"
-                    :severity="isRunning ? 'danger' : 'primary'"
-                    :loading="form.processing"
-                    class="w-28 shrink-0"
-                />
+                <!-- The mode buttons take the submit button's height and never stretch it. -->
+                <div class="relative shrink-0" :class="{ 'pr-7': !isRunning }">
+                    <Button
+                        type="submit"
+                        :label="submitButton.label"
+                        :icon="submitButton.icon"
+                        :severity="submitButton.severity"
+                        :loading="form.processing"
+                        class="w-28 shrink-0"
+                    />
+
+                    <div v-if="!isRunning" class="absolute inset-y-0 right-0 flex flex-col justify-between">
+                        <Button
+                            v-for="button in INPUT_MODE_BUTTONS"
+                            :key="button.value"
+                            type="button"
+                            :icon="button.icon"
+                            :text="inputMode !== button.value"
+                            :severity="inputMode === button.value ? 'primary' : 'secondary'"
+                            size="small"
+                            :aria-label="button.label"
+                            :aria-pressed="inputMode === button.value"
+                            v-tooltip.left="button.label"
+                            class="!h-[calc(50%-1px)] !w-6 !p-0 [&_.p-button-icon]:!text-xs"
+                            @click="inputMode = button.value"
+                        />
+                    </div>
+                </div>
             </div>
         </div>
     </form>

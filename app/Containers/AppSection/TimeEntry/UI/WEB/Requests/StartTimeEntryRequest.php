@@ -20,4 +20,17 @@ final class StartTimeEntryRequest extends ParentRequest
             'task_id' => ['required_without:description', 'nullable', 'integer', 'exists:tasks,id'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'description.required_without' => 'Вкажіть назву або оберіть задачу.',
+            'description.max' => 'Назва має бути не довшою за 255 символів.',
+            'task_id.required_without' => 'Оберіть задачу або вкажіть назву.',
+            'task_id.exists' => 'Задачу не знайдено.',
+        ];
+    }
 }

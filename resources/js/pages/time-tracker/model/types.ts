@@ -10,12 +10,25 @@ export const TIME_TRACKER_MODE_OPTIONS: { value: TimeTrackerMode; label: string 
     { value: TIME_TRACKER_MODE.FREE, label: 'Довільна назва' },
 ];
 
+export const TIME_TRACKER_INPUT = {
+    TIMER: 'timer',
+    MANUAL: 'manual',
+} as const;
+
+export type TimeTrackerInput = typeof TIME_TRACKER_INPUT[keyof typeof TIME_TRACKER_INPUT];
+
 export interface TimeEntryDraft {
     description: string;
     task_id: number | null;
+    date: Date;
+    start: string;
+    stop: string;
 }
 
 export const emptyTimeEntryDraft = (): TimeEntryDraft => ({
     description: '',
     task_id: null,
+    date: new Date(),
+    start: '',
+    stop: '',
 });

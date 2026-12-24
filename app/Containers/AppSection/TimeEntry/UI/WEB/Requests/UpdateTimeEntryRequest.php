@@ -30,4 +30,20 @@ final class UpdateTimeEntryRequest extends ParentRequest
             'stopped_at' => 'кінець',
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'description.required' => 'Вкажіть назву.',
+            'description.max' => 'Назва має бути не довшою за 255 символів.',
+            'started_at.required' => 'Вкажіть час початку.',
+            'started_at.date' => 'Некоректний час початку.',
+            'stopped_at.required' => 'Вкажіть час кінця.',
+            'stopped_at.date' => 'Некоректний час кінця.',
+            'stopped_at.after' => 'Кінець має бути пізніше за початок.',
+        ];
+    }
 }

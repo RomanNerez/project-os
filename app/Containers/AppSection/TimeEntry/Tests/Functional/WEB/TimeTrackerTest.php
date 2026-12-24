@@ -8,6 +8,7 @@ use App\Containers\AppSection\Project\Models\Project;
 use App\Containers\AppSection\Task\Models\Task;
 use App\Containers\AppSection\TimeEntry\Models\TimeEntry;
 use App\Containers\AppSection\TimeEntry\Tests\Functional\WebTestCase;
+use App\Containers\AppSection\TimeEntry\UI\WEB\Controllers\CreateTimeEntryController;
 use App\Containers\AppSection\TimeEntry\UI\WEB\Controllers\DeleteTimeEntryController;
 use App\Containers\AppSection\TimeEntry\UI\WEB\Controllers\ListTimeEntriesController;
 use App\Containers\AppSection\TimeEntry\UI\WEB\Controllers\StartTimeEntryController;
@@ -22,6 +23,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(ListTimeEntriesController::class)]
 #[CoversClass(DeleteTimeEntryController::class)]
 #[CoversClass(UpdateTimeEntryController::class)]
+#[CoversClass(CreateTimeEntryController::class)]
 final class TimeTrackerTest extends WebTestCase
 {
     public function testStartRecordsStartedAtToTheSecond(): void
@@ -121,7 +123,10 @@ final class TimeTrackerTest extends WebTestCase
         $this->actingAs($user, 'web');
 
         $this->post($this->startUrl($this->createProject($user)), ['description' => '', 'task_id' => null])
-            ->assertSessionHasErrors(['description', 'task_id']);
+            ->assertSessionHasErrors([
+                'description' => 'Вкажіть назву або оберіть задачу.',
+                'task_id' => 'Оберіть задачу або вкажіть назву.',
+            ]);
 
         self::assertSame(0, TimeEntry::count());
     }
@@ -397,7 +402,7 @@ final class TimeTrackerTest extends WebTestCase
         $this->patch($this->updateUrl($project, $entry), [
             'started_at' => '2026-08-13T10:00:00Z',
             'stopped_at' => '2026-08-13T09:00:00Z',
-        ])->assertSessionHasErrors('stopped_at');
+        ])->assertSessionHasErrors(['stopped_at' => 'Кінець має бути пізніше за початок.']);
 
         self::assertSame(1800, $entry->refresh()->durationInSeconds());
     }
@@ -437,6 +442,161 @@ final class TimeTrackerTest extends WebTestCase
         $this->patch($this->updateUrl($project, $entry), $this->updatePayload())->assertNotFound();
 
         self::assertNull($entry->refresh()->stopped_at);
+    }
+
+    public function testCreatesAFinishedFreeFormEntryWithTheExactPeriod(): void
+    {
+        $user = User::factory()->createOne();
+        $this->actingAs($user, 'web');
+        $project = $this->createProject($user);
+
+        $this->post($this->storeUrl($project), [
+            'description' => 'Дзвінок з клієнтом',
+            'started_at' => '2026-12-22T09:00:00.500Z',
+            'stopped_at' => '2026-12-22T10:30:00Z',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $entry = TimeEntry::sole();
+
+        self::assertSame($user->id, $entry->user_id);
+        self::assertSame($project->id, $entry->project_id);
+        self::assertNull($entry->task_id);
+        self::assertSame('Дзвінок з клієнтом', $entry->description);
+        self::assertSame('2026-12-22 09:00:00', $entry->started_at->toDateTimeString());
+        self::assertSame('2026-12-22 10:30:00', $entry->stopped_at?->toDateTimeString());
+        self::assertSame(5400, $entry->durationInSeconds());
+    }
+
+    public function testCreatedTaskEntryTakesTitleFromTheTask(): void
+    {
+        $user = User::factory()->createOne();
+        $this->actingAs($user, 'web');
+        $project = $this->createProject($user);
+        $task = $this->createTask($project, 'Верстка форми');
+
+        $this->post($this->storeUrl($project), [
+            'task_id' => $task->id,
+            'description' => '',
+            'started_at' => '2026-12-24T14:00:00Z',
+            'stopped_at' => '2026-12-24T15:00:00Z',
+        ])->assertSessionHasNoErrors();
+
+        $entry = TimeEntry::sole();
+
+        self::assertSame($task->id, $entry->task_id);
+        self::assertSame('Верстка форми', $entry->description);
+    }
+
+    public function testCreatingAnEntryKeepsTheRunningTimer(): void
+    {
+        $user = User::factory()->createOne();
+        $this->actingAs($user, 'web');
+        $project = $this->createProject($user);
+
+        Carbon::setTestNow('2026-12-24 11:00:00');
+        $this->post($this->startUrl($project), ['description' => 'Код-рев’ю']);
+
+        $this->post($this->storeUrl($project), [
+            'description' => 'Дзвінок',
+            'started_at' => '2026-12-24T09:00:00Z',
+            'stopped_at' => '2026-12-24T09:30:00Z',
+        ])->assertSessionHasNoErrors();
+
+        $running = TimeEntry::where('description', 'Код-рев’ю')->sole();
+
+        self::assertSame(2, TimeEntry::count());
+        self::assertNull($running->stopped_at);
+        self::assertSame('2026-12-24 11:00:00', $running->started_at->toDateTimeString());
+    }
+
+    public function testCreateRequiresStartAndStop(): void
+    {
+        $user = User::factory()->createOne();
+        $this->actingAs($user, 'web');
+
+        $this->post($this->storeUrl($this->createProject($user)), [
+            'description' => 'Дзвінок',
+            'started_at' => null,
+            'stopped_at' => null,
+        ])->assertSessionHasErrors(['started_at' => 'Вкажіть час початку.', 'stopped_at' => 'Вкажіть час кінця.']);
+
+        self::assertSame(0, TimeEntry::count());
+    }
+
+    public function testCreatesAZeroLengthEntry(): void
+    {
+        $user = User::factory()->createOne();
+        $this->actingAs($user, 'web');
+
+        $this->post($this->storeUrl($this->createProject($user)), [
+            'description' => 'Дзвінок',
+            'started_at' => '2026-12-24T10:00:00Z',
+            'stopped_at' => '2026-12-24T10:00:00Z',
+        ])->assertSessionHasNoErrors();
+
+        self::assertSame(0, TimeEntry::sole()->durationInSeconds());
+    }
+
+    public function testCreateRejectsStopBeforeStart(): void
+    {
+        $user = User::factory()->createOne();
+        $this->actingAs($user, 'web');
+
+        $this->post($this->storeUrl($this->createProject($user)), [
+            'description' => 'Дзвінок',
+            'started_at' => '2026-12-24T10:00:00Z',
+            'stopped_at' => '2026-12-24T09:59:00Z',
+        ])->assertSessionHasErrors(['stopped_at' => 'Кінець не може бути раніше за початок.']);
+
+        self::assertSame(0, TimeEntry::count());
+    }
+
+    public function testCreateRequiresDescriptionOrTask(): void
+    {
+        $user = User::factory()->createOne();
+        $this->actingAs($user, 'web');
+
+        $this->post($this->storeUrl($this->createProject($user)), [
+            'description' => '',
+            'task_id' => null,
+            'started_at' => '2026-12-24T09:00:00Z',
+            'stopped_at' => '2026-12-24T10:00:00Z',
+        ])->assertSessionHasErrors(['description', 'task_id']);
+
+        self::assertSame(0, TimeEntry::count());
+    }
+
+    public function testCannotCreateAnEntryForATaskOfAnotherProject(): void
+    {
+        $user = User::factory()->createOne();
+        $this->actingAs($user, 'web');
+        $task = $this->createTask($this->createProject($user), 'Задача іншого проєкту');
+
+        $this->post($this->storeUrl($this->createProject($user)), [
+            'task_id' => $task->id,
+            'started_at' => '2026-12-24T09:00:00Z',
+            'stopped_at' => '2026-12-24T10:00:00Z',
+        ])->assertSessionHasErrors('task_id');
+
+        self::assertSame(0, TimeEntry::count());
+    }
+
+    public function testCannotCreateAnEntryInAForeignProject(): void
+    {
+        $this->actingAs(User::factory()->createOne(), 'web');
+
+        $this->post($this->storeUrl($this->createProject(User::factory()->createOne())), [
+            'description' => 'Чужий проєкт',
+            'started_at' => '2026-12-24T09:00:00Z',
+            'stopped_at' => '2026-12-24T10:00:00Z',
+        ])->assertForbidden();
+
+        self::assertSame(0, TimeEntry::count());
+    }
+
+    private function storeUrl(Project $project): string
+    {
+        return action(CreateTimeEntryController::class, ['project' => $project->id]);
     }
 
     private function updateUrl(Project $project, TimeEntry $entry): string
