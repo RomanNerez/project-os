@@ -67,8 +67,25 @@ export function useTimeTracker() {
     return { form, mode, inputMode, rangeErrors, start, add, stop };
 }
 
-export function deleteTimeEntry(projectId: number, timeEntryId: TimeEntryID): void {
-    router.delete(route('projects.time-tracker.destroy', { project: projectId, id: timeEntryId }), { preserveScroll: true });
+export function useDeleteTimeEntry() {
+    const processing = ref(false);
+
+    function destroy(projectId: number, timeEntryId: TimeEntryID, { onSuccess }: { onSuccess?: () => void } = {}): void {
+        if (processing.value) return;
+
+        router.delete(route('projects.time-tracker.destroy', { project: projectId, id: timeEntryId }), {
+            preserveScroll: true,
+            onStart: () => {
+                processing.value = true;
+            },
+            onSuccess: () => onSuccess?.(),
+            onFinish: () => {
+                processing.value = false;
+            },
+        });
+    }
+
+    return { processing, destroy };
 }
 
 /**

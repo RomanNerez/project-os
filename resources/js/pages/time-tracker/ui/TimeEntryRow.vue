@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, toRefs } from 'vue';
+import { computed, ref, toRefs } from 'vue';
 import { formatDuration, formatTimeHM } from '@/shared/lib';
 import type { TimeEntry } from '@/entities/time-entry';
-import { deleteTimeEntry, useResumeTimeEntry } from '../model/useTimeTracker';
+import { useResumeTimeEntry } from '../model/useTimeTracker';
 import { useTimeEntryInlineForm } from '../model/useTimeEntryInlineForm';
+import TimeEntryDeleteModal from './TimeEntryDeleteModal.vue';
 import TimeEntryDescriptionField from './TimeEntryDescriptionField.vue';
 import TimeEntryDurationField from './TimeEntryDurationField.vue';
 import TimeEntryTimeRange from './TimeEntryTimeRange.vue';
@@ -19,6 +20,8 @@ const { form, errors, error: editError, save } = useTimeEntryInlineForm(projectI
 const { resume, processing: resuming, error: resumeError } = useResumeTimeEntry(projectId, entry);
 
 const error = computed(() => editError.value ?? resumeError.value);
+
+const deleteDialogVisible = ref(false);
 </script>
 
 <template>
@@ -82,10 +85,17 @@ const error = computed(() => editError.value ?? resumeError.value);
                 text
                 size="small"
                 aria-label="Видалити запис"
-                @click="deleteTimeEntry(projectId, entry.id)"
+                @click="deleteDialogVisible = true"
             />
         </div>
 
         <small v-if="error" class="text-red-500">{{ error }}</small>
+
+        <TimeEntryDeleteModal
+            v-model:visible="deleteDialogVisible"
+            :project-id="projectId"
+            :time-entry-id="entry.id"
+            :description="entry.description"
+        />
     </div>
 </template>
