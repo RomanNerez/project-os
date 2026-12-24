@@ -74,6 +74,47 @@ final class TimeTrackerTest extends WebTestCase
         self::assertSame(1800, TimeEntry::where('description', 'Перша')->sole()->durationInSeconds());
     }
 
+    public function testStartingTheRunningTaskAgainStopsItAndCreatesANewEntry(): void
+    {
+        $user = User::factory()->createOne();
+        $this->actingAs($user, 'web');
+        $project = $this->createProject($user);
+        $task = $this->createTask($project, 'Верстка форми');
+
+        Carbon::setTestNow('2026-08-13 10:00:00');
+        $this->post($this->startUrl($project), ['task_id' => $task->id]);
+
+        Carbon::setTestNow('2026-08-13 10:20:00');
+        $this->post($this->startUrl($project), ['task_id' => $task->id, 'description' => null])
+            ->assertSessionHasNoErrors();
+
+        $entries = TimeEntry::where('task_id', $task->id)->orderBy('started_at')->get();
+
+        self::assertCount(2, $entries);
+        self::assertSame(
+            $entries[1]->started_at->toDateTimeString(),
+            $entries[0]->stopped_at?->toDateTimeString(),
+        );
+        self::assertNull($entries[1]->stopped_at);
+    }
+
+    public function testFailedStartWithAForeignTaskKeepsTheRunningEntry(): void
+    {
+        $user = User::factory()->createOne();
+        $this->actingAs($user, 'web');
+        $project = $this->createProject($user);
+        $foreignTask = $this->createTask($this->createProject($user), 'Перенесена задача');
+
+        Carbon::setTestNow('2026-08-13 10:00:00');
+        $this->post($this->startUrl($project), ['description' => 'Дзвінок']);
+
+        Carbon::setTestNow('2026-08-13 10:20:00');
+        $this->post($this->startUrl($project), ['task_id' => $foreignTask->id, 'description' => null])
+            ->assertSessionHasErrors('task_id');
+
+        self::assertNull(TimeEntry::sole()->stopped_at);
+    }
+
     public function testStartRequiresDescriptionOrTask(): void
     {
         $user = User::factory()->createOne();

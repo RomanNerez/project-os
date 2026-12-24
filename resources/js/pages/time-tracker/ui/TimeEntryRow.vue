@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { toRefs } from 'vue';
+import { computed, toRefs } from 'vue';
 import { formatDuration, formatTimeHM } from '@/shared/lib';
 import type { TimeEntry } from '@/entities/time-entry';
-import { deleteTimeEntry } from '../model/useTimeTracker';
+import { deleteTimeEntry, useResumeTimeEntry } from '../model/useTimeTracker';
 import { useTimeEntryInlineForm } from '../model/useTimeEntryInlineForm';
 import TimeEntryDescriptionField from './TimeEntryDescriptionField.vue';
 import TimeEntryDurationField from './TimeEntryDurationField.vue';
@@ -15,7 +15,10 @@ const props = defineProps<{
 
 const { projectId, entry } = toRefs(props);
 
-const { form, errors, error, save } = useTimeEntryInlineForm(projectId, entry);
+const { form, errors, error: editError, save } = useTimeEntryInlineForm(projectId, entry);
+const { resume, processing: resuming, error: resumeError } = useResumeTimeEntry(projectId, entry);
+
+const error = computed(() => editError.value ?? resumeError.value);
 </script>
 
 <template>
@@ -63,6 +66,15 @@ const { form, errors, error, save } = useTimeEntryInlineForm(projectId, entry);
             <span v-else class="shrink-0 font-mono text-sm tabular-nums">
                 {{ entry.duration === null ? '—' : formatDuration(entry.duration) }}
             </span>
+
+            <Button
+                icon="pi pi-play"
+                text
+                size="small"
+                aria-label="Відновити роботу"
+                :disabled="resuming"
+                @click="resume"
+            />
 
             <Button
                 icon="pi pi-trash"
