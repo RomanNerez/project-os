@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, toRef, watch } from 'vue';
 import { formatDuration } from '@/shared/lib';
-import {
-    TIME_TRACKER_MODE,
-    TIME_TRACKER_MODE_OPTIONS,
-    useElapsedSeconds,
-    useTimeTracker,
-    type TimeEntry,
-} from '@/entities/time-entry';
+import type { TimeEntry } from '@/entities/time-entry';
 import { TaskSelect, type TaskOption } from '@/entities/task';
+import { TIME_TRACKER_MODE, TIME_TRACKER_MODE_OPTIONS } from '../model/types';
+import { useElapsedSeconds } from '../model/useElapsedSeconds';
+import { useTimeTracker } from '../model/useTimeTracker';
 
 const props = defineProps<{
     running: TimeEntry | null;

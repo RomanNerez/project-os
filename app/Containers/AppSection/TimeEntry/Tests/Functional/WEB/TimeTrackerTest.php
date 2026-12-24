@@ -148,7 +148,7 @@ final class TimeTrackerTest extends WebTestCase
                     ->where('running.data.started_at', '2026-08-13T10:00:00+00:00')
                     ->where('running.data.stopped_at', null)
                     ->where('running.data.duration', null)
-                    ->where('running.data.project.title', $project->title)
+                    ->missing('running.data.project')
                     ->missing('projects')
                     ->has('serverTime'),
             );

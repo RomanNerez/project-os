@@ -45,6 +45,13 @@ export function formatTimeOfDay(isoDateTime: string): string {
     return timeOfDayFormatter.format(new Date(isoDateTime));
 }
 
+/** Local `HH:mm` (24-hour) of an ISO datetime. */
+export function formatTimeHM(isoDateTime: string): string {
+    const date = new Date(isoDateTime);
+
+    return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 const dateTimeFormatter = new Intl.DateTimeFormat('uk-UA', {
     day: 'numeric',
     month: 'long',

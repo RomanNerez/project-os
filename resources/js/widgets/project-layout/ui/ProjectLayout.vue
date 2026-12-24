@@ -13,7 +13,6 @@ import type { BreadcrumbItem } from '../model/types';
 import { financeRoutes } from '@/entities/finance';
 import { projectRoutes, type Project } from '@/entities/project';
 import { taskRoutes } from '@/entities/task';
-import { timeEntryRoutes } from '@/entities/time-entry';
 import { UserMenu } from '@/entities/user';
 import { NotificationsBell } from '@/features/notifications-panel';
 import { AppHeader, AppLogo, PageHeader } from '@/shared/ui';
@@ -81,7 +80,7 @@ const navGroups = computed<NavGroup[]>(() => {
             items: [
                 item(ObjectsColumn, 'Дошка', projectRoutes.show(id)),
                 item(ListCheck, 'Задачі', taskRoutes.projectIndex(id)),
-                item(Stopwatch, 'Трекер часу', timeEntryRoutes.index(id)),
+                item(Stopwatch, 'Трекер часу', route('projects.time-tracker.index', { id })),
                 ...(project.value?.permissions.manage_finances ? [item(Wallet, 'Фінанси', financeRoutes.index(id))] : []),
                 item(Users, 'Учасники', projectRoutes.members(id)),
             ]

@@ -4,6 +4,7 @@ import { createApp, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
 import { installPrimeVue } from './providers/primevue';
 import { pages } from './pages';
+import { resolveLayout } from './layouts';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Project OS';
 
@@ -18,6 +19,7 @@ createInertiaApp({
 
         return page;
     },
+    layout: resolveLayout,
     setup({ el, App, props, plugin }) {
         const app = createApp({ render: () => h(App, props) });
 

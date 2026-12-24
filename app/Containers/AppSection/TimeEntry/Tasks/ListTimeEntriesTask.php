@@ -21,7 +21,7 @@ final class ListTimeEntriesTask extends ParentTask
     public function run(int $userId, int $projectId, int $limit = 100): Collection
     {
         return $this->repository
-            ->with(['project', 'task'])
+            ->with(['task'])
             ->scopeQuery(static fn (Builder $query): Builder => $query
                 ->where('user_id', $userId)
                 ->where('project_id', $projectId)

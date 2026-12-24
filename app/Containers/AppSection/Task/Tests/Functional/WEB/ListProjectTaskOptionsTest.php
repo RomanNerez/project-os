@@ -29,12 +29,12 @@ final class ListProjectTaskOptionsTest extends WebTestCase
         $this->createTask($project, 'Зверстати хедер');
         $this->createTask($this->createProject('Інший', $this->user), 'Задача іншого проєкту');
 
-        $this->getJson(action(ListProjectTaskOptionsController::class, ['id' => $project->id]))
+        $this->getJson(action(ListProjectTaskOptionsController::class, ['project' => $project->id]))
             ->assertOk()
             ->assertHeaderMissing('X-Inertia')
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.title', 'Зверстати хедер')
-            ->assertJsonPath('data.0.project.data.title', 'Власний')
+            ->assertJsonMissingPath('data.0.project')
             ->assertJsonMissingPath('data.0.comments');
     }
 
@@ -45,7 +45,7 @@ final class ListProjectTaskOptionsTest extends WebTestCase
         $this->createTask($project, 'Налаштувати CI');
 
         $this->getJson(action(ListProjectTaskOptionsController::class, [
-            'id' => $project->id,
+            'project' => $project->id,
             'search' => 'title:хедер',
             'searchJoin' => 'and',
         ]))
@@ -59,13 +59,13 @@ final class ListProjectTaskOptionsTest extends WebTestCase
         $project = $this->createProject('Чужий', User::factory()->createOne());
         $this->createTask($project, 'Чужа задача');
 
-        $this->getJson(action(ListProjectTaskOptionsController::class, ['id' => $project->id]))
+        $this->getJson(action(ListProjectTaskOptionsController::class, ['project' => $project->id]))
             ->assertForbidden();
     }
 
     public function testReturnsNotFoundForUnknownProject(): void
     {
-        $this->getJson(action(ListProjectTaskOptionsController::class, ['id' => 999999]))
+        $this->getJson(action(ListProjectTaskOptionsController::class, ['project' => 999999]))
             ->assertNotFound();
     }
 

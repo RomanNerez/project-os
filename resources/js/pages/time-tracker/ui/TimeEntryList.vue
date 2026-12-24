@@ -1,21 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { formatDayLabel, formatDuration, toDayKey } from '@/shared/lib';
-import { TimeEntryRow, deleteTimeEntry, type TimeEntry } from '@/entities/time-entry';
-import { TimeEntryEditModal } from '@/features/time-entry-edit';
+import type { TimeEntry } from '@/entities/time-entry';
+import TimeEntryRow from './TimeEntryRow.vue';
 
 const props = defineProps<{
     projectId: number;
     entries: TimeEntry[];
 }>();
-
-const editing = ref<TimeEntry | null>(null);
-const isEditOpen = ref(false);
-
-function edit(entry: TimeEntry): void {
-    editing.value = entry;
-    isEditOpen.value = true;
-}
 
 interface DayGroup {
     key: string;
@@ -56,17 +48,10 @@ const groups = computed<DayGroup[]>(() => {
             <TimeEntryRow
                 v-for="entry in group.entries"
                 :key="entry.id"
+                :project-id="projectId"
                 :entry="entry"
-                @edit="edit(entry)"
-                @delete="deleteTimeEntry(projectId, entry.id)"
             />
         </section>
-
-        <TimeEntryEditModal
-            v-model:visible="isEditOpen"
-            :project-id="projectId"
-            :entry="editing"
-        />
     </div>
 
     <div

@@ -31,7 +31,7 @@ final class ListProjectTasksTest extends WebTestCase
         $this->createTask($project, 'Зверстати хедер');
         $this->createTask($this->createProject('Інший', $this->user), 'Задача іншого проєкту');
 
-        $this->get(action(ListProjectTasksController::class, ['id' => $project->id]))
+        $this->get(action(ListProjectTasksController::class, ['project' => $project->id]))
             ->assertOk()
             ->assertInertia(
                 fn ($page) => $page->component('tasks')
@@ -49,7 +49,7 @@ final class ListProjectTasksTest extends WebTestCase
         $this->createTimeEntry($task, '2026-10-28 10:00:00', '2026-10-28 11:30:00');
         $this->createTimeEntry($task, '2026-10-28 12:00:00', null);
 
-        $this->get(action(ListProjectTasksController::class, ['id' => $project->id]))
+        $this->get(action(ListProjectTasksController::class, ['project' => $project->id]))
             ->assertOk()
             ->assertInertia(
                 fn ($page) => $page->has('tasks.data.0.time_entries.data', 1)
@@ -64,7 +64,7 @@ final class ListProjectTasksTest extends WebTestCase
         $task = $this->createTask($project, 'Зверстати хедер');
         $task->refresh()->update(['title' => 'Зверстати футер']);
 
-        $this->get(action(ListProjectTasksController::class, ['id' => $project->id]))
+        $this->get(action(ListProjectTasksController::class, ['project' => $project->id]))
             ->assertOk()
             ->assertInertia(
                 fn ($page) => $page->has('tasks.data.0.activities.data', 2)
@@ -85,7 +85,7 @@ final class ListProjectTasksTest extends WebTestCase
         $this->createTask($project, 'Зверстати хедер');
         $this->createTask($project, 'Налаштувати CI');
 
-        $this->get(action(ListProjectTasksController::class, ['id' => $project->id, 'search' => 'title:хедер', 'searchJoin' => 'and']))
+        $this->get(action(ListProjectTasksController::class, ['project' => $project->id, 'search' => 'title:хедер', 'searchJoin' => 'and']))
             ->assertOk()
             ->assertInertia(fn ($page) => $page->has('tasks.data', 1)->where('tasks.data.0.title', 'Зверстати хедер'));
     }
@@ -95,7 +95,7 @@ final class ListProjectTasksTest extends WebTestCase
         $project = $this->createProject('Клієнт', User::factory()->createOne());
         $project->members()->attach($this->user->id, ['role' => ProjectRole::CLIENT->value]);
 
-        $this->get(action(ListProjectTasksController::class, ['id' => $project->id]))
+        $this->get(action(ListProjectTasksController::class, ['project' => $project->id]))
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('project.data.permissions.create_task', false));
     }
@@ -104,7 +104,7 @@ final class ListProjectTasksTest extends WebTestCase
     {
         $project = $this->createProject('Чужий', User::factory()->createOne());
 
-        $this->get(action(ListProjectTasksController::class, ['id' => $project->id]))->assertForbidden();
+        $this->get(action(ListProjectTasksController::class, ['project' => $project->id]))->assertForbidden();
     }
 
     private function createProject(string $title, User $owner): Project

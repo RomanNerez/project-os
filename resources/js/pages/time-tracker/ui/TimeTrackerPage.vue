@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Head, usePage } from '@inertiajs/vue3';
-import { ProjectLayout, type BreadcrumbItem } from '@/widgets/project-layout';
+import { Head, setLayoutProps } from '@inertiajs/vue3';
 import { projectRoutes, type Project } from '@/entities/project';
-import { TimeTracker } from '@/widgets/time-tracker';
-import { TimeEntryList } from '@/widgets/time-entry-list';
 import type { TimeEntry } from '@/entities/time-entry';
 import type { ServerData } from '@/shared/types';
+import TimeTrackerForm from './TimeTrackerForm.vue';
+import TimeEntryList from './TimeEntryList.vue';
 
 interface Props {
     project: ServerData<Project>;
@@ -21,29 +20,27 @@ const project = computed(() => props.project.data);
 
 const running = computed(() => props.running?.data ?? null);
 
-const breadcrumbs = computed<BreadcrumbItem[]>(() => [
-    { label: 'Проєкти', href: projectRoutes.index() },
-    { label: project.value.title, href: projectRoutes.show(project.value.id) },
-    { label: 'Трекер часу' },
-]);
+setLayoutProps({
+    title: 'Трекер часу',
+    description: 'Запускайте таймер і дивіться, куди йде ваш час',
+    breadcrumbs: [
+        { label: 'Проєкти', href: projectRoutes.index() },
+        { label: project.value.title, href: projectRoutes.show(project.value.id) },
+        { label: 'Трекер часу' },
+    ],
+});
 </script>
 
 <template>
     <Head title="Трекер часу" />
 
-    <ProjectLayout
-        title="Трекер часу"
-        description="Запускайте таймер і дивіться, куди йде ваш час"
-        :breadcrumbs="breadcrumbs"
-    >
-        <div class="flex h-full flex-col gap-6">
-            <TimeTracker
-                :running="running"
-                :server-time="props.serverTime"
-                :project-id="project.id"
-            />
+    <div class="flex h-full flex-col gap-6">
+        <TimeTrackerForm
+            :running="running"
+            :server-time="props.serverTime"
+            :project-id="project.id"
+        />
 
-            <TimeEntryList :project-id="project.id" :entries="props.entries.data" />
-        </div>
-    </ProjectLayout>
+        <TimeEntryList :project-id="project.id" :entries="props.entries.data" />
+    </div>
 </template>
